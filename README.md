@@ -71,14 +71,15 @@ administrator if an enforced policy blocks it.
 No scheduled task is created automatically. To use the prepared
 [task export](./ATEM%20Upload%20Studio%20Stills.xml), copy it to the studio
 computer, open Task Scheduler, and select **Import Task**. The export is
-enabled and configured for `mediapc01\xebia`, with a one-minute delay and the
-script at `C:\git\atem-automation\Upload-AtemStills.ps1`. Review the account
-and path before saving the imported task.
+enabled, with a 30-second delay and the script at
+`C:\git\atem-automation\Upload-AtemStills.ps1`. Before importing, replace both
+`REPLACE` account placeholders in the XML with the studio Windows account.
+Review the account and path before saving the imported task.
 
 Alternatively, create a task manually:
 
-1. Add an **At log on** trigger for the intended Windows user. A one-minute
-   delay gives the network and OneDrive time to start.
+1. Add an **At log on** trigger for the intended Windows user with a
+   30-second delay. The network and OneDrive images must be ready by then.
 2. Add a **Start a program** action with:
    - Program: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
    - Arguments: `-NoProfile -MTA -ExecutionPolicy Bypass -File "C:\ATEM-Automation\Upload-AtemStills.ps1"`
