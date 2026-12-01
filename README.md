@@ -1,28 +1,97 @@
-# ATEM still uploads
+# Xebia Hilversum studio: ATEM image upload
 
-The script uploads PNGs named `setup_1.<slot>.png`
-to the corresponding still slot: for example, `setup_1.12.png` goes to slot
-12. Gaps are allowed; slots without a matching image are left unchanged.
-Other filenames are ignored. Images numbered beyond the switcher's available
-slots are skipped and reported. Duplicate slot numbers and slot 0 are errors.
-Existing stills in matching slots are replaced on every run; a still currently
-in use can change the live output.
+This tool uploads studio images to the media pool of the Blackmagic Design
+ATEM switcher at Xebia Hilversum. Run it manually or configure Windows Task
+Scheduler to run it after sign-in.
 
-Copy `atem-settings-example.txt` to `atem-settings.txt`, then edit it to set
-`ATEM_ADDRESS` and `IMAGE_FOLDER` for your computer. Values are
-literal, unquoted text; blank lines and lines beginning with `#` are allowed.
-Keep the settings file next to the script. The switcher must be reachable and
-in a 3840x2160 video mode, and matching PNGs must be available locally at
-that resolution. ATEM Software Control and its SDK must remain installed.
-Connection attempts are retried for approximately two minutes. Progress,
-skipped images, errors, and final status are recorded in
-`%LOCALAPPDATA%\AtemAutomation\upload.log`.
+**Important:** Uploading replaces the stills in the matching slots. If a
+replaced still is being used in a live production, the output can change.
 
-To check the connection, video mode, and current slot names without uploading:
+## Requirements
 
-```powershell
-& "$env:SystemRoot\System32\WindowsPowerShell\v1.0\powershell.exe" -NoProfile -MTA -ExecutionPolicy Bypass -File "C:\git\atem-automation\Upload-AtemStills.ps1" -CheckOnly
+- 64-bit Windows with Blackmagic ATEM Software Control installed.
+- A network connection to the ATEM switcher.
+- The switcher set to a 3840 x 2160 video mode.
+- PNG images available locally, including any OneDrive files, at 3840 x 2160.
+
+## Setup
+
+1. Copy this folder to the studio computer.
+2. Copy `atem-settings-example.txt` to `atem-settings.txt` in the same folder.
+3. Edit `atem-settings.txt` and set:
+   - `ATEM_ADDRESS`: the switcher's IP address.
+   - `IMAGE_FOLDER`: the full path to the folder containing the PNGs.
+
+Use unquoted values. For example:
+
+```text
+ATEM_ADDRESS=192.0.2.1
+IMAGE_FOLDER=C:\path\to\images
 ```
 
-To run at sign-in, configure a task in Windows Task Scheduler. Keep the scripts
-in the folder referenced by the task.
+Replace these example values with the studio's actual settings. The local
+settings file is ignored by Git.
+
+## Image names and slots
+
+Name each image `setup_1.<slot>.png`. The number determines its media pool
+slot:
+
+| Image | Slot |
+| --- | --- |
+| `setup_1.1.png` | 1 |
+| `setup_1.12.png` | 12 |
+
+The studio switcher has 40 still slots. Gaps are allowed; slots without a
+matching image are left unchanged. Other filenames are ignored. Images
+numbered beyond the switcher's available slots are skipped and logged.
+Duplicate slot numbers and slot zero cause an error.
+
+## Check and upload
+
+Open PowerShell in the folder containing the script. First run a check:
+
+```powershell
+.\Upload-AtemStills.ps1 -CheckOnly
+```
+
+This checks the connection, image dimensions, and current slot names without
+uploading. When it succeeds and it is safe to replace the stills, run:
+
+```powershell
+.\Upload-AtemStills.ps1
+```
+
+The script automatically starts 64-bit Windows PowerShell in MTA mode when
+needed. Your execution policy must allow the script to run; contact your
+administrator if an enforced policy blocks it.
+
+## Optional: run after sign-in
+
+No scheduled task is created automatically. To use the prepared
+[task export](./ATEM%20Upload%20Studio%20Stills.xml), copy it to the studio
+computer, open Task Scheduler, and select **Import Task**. The export is
+enabled and configured for `mediapc01\xebia`, with a one-minute delay and the
+script at `C:\git\atem-automation\Upload-AtemStills.ps1`. Review the account
+and path before saving the imported task.
+
+Alternatively, create a task manually:
+
+1. Add an **At log on** trigger for the intended Windows user. A one-minute
+   delay gives the network and OneDrive time to start.
+2. Add a **Start a program** action with:
+   - Program: `C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe`
+   - Arguments: `-NoProfile -MTA -ExecutionPolicy Bypass -File "C:\ATEM-Automation\Upload-AtemStills.ps1"`
+3. Replace `C:\ATEM-Automation` with the actual folder path and save the task.
+
+The task replaces matching stills each time it runs. The image folder must be
+available to the Windows user running the task. The execution policy argument
+applies to the task's PowerShell process; enforced Group Policy still takes
+precedence.
+
+## Troubleshooting
+
+Progress, skipped images, and errors are recorded in
+`%LOCALAPPDATA%\AtemAutomation\upload.log`. The script retries the switcher
+connection for approximately two minutes. If a run fails partway through,
+earlier slots may already have been updated; check the log before retrying.
