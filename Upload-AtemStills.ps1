@@ -5,6 +5,21 @@ param(
 )
 
 $ErrorActionPreference = 'Stop'
+if (-not [Environment]::Is64BitOperatingSystem) {
+    throw 'This uploader requires 64-bit Windows.'
+}
+if ($PSVersionTable.PSEdition -ne 'Desktop' -or
+    -not [Environment]::Is64BitProcess -or
+    [System.Threading.Thread]::CurrentThread.ApartmentState -ne 'MTA') {
+    $systemDirectory = if ([Environment]::Is64BitProcess) { 'System32' } else { 'Sysnative' }
+    $powerShell = Join-Path $env:SystemRoot "$systemDirectory\WindowsPowerShell\v1.0\powershell.exe"
+    $arguments = @('-NoProfile', '-MTA', '-File', $PSCommandPath)
+    if ($CheckOnly) { $arguments += '-CheckOnly' }
+    if ($ConfigPath) { $arguments += @('-ConfigPath', $ConfigPath) }
+    & $powerShell @arguments
+    exit $LASTEXITCODE
+}
+
 if (-not $ConfigPath) { $ConfigPath = Join-Path $PSScriptRoot 'atem-settings.txt' }
 $logDirectory = Join-Path $env:LOCALAPPDATA 'AtemAutomation'
 $logPath = Join-Path $logDirectory 'upload.log'
