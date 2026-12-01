@@ -1,7 +1,7 @@
 # Xebia Hilversum studio: ATEM image upload
 
 This tool uploads studio images to the media pool of the Blackmagic Design
-ATEM switcher at Xebia Hilversum. Run it manually or configure Windows Task
+ATEM switchers at Xebia Hilversum. Run it manually or configure Windows Task
 Scheduler to run it after sign-in.
 
 **Important:** Uploading replaces the stills in the matching slots. If a
@@ -10,27 +10,30 @@ replaced still is being used in a live production, the output can change.
 ## Requirements
 
 - 64-bit Windows with Blackmagic ATEM Software Control installed.
-- A network connection to the ATEM switcher.
-- The switcher set to a 3840 x 2160 video mode.
+- A network connection to each ATEM switcher.
+- Each switcher set to a 3840 x 2160 video mode.
 - PNG images available locally, including any OneDrive files, at 3840 x 2160.
 
 ## Setup
 
 1. Copy this folder to the studio computer.
 2. Copy `atem-settings-example.txt` to `atem-settings.txt` in the same folder.
-3. Edit `atem-settings.txt` and set:
-   - `ATEM_ADDRESS`: the switcher's IP address.
-   - `IMAGE_FOLDER`: the full path to the folder containing the PNGs.
+3. Edit `atem-settings.txt` to give each switcher its address and image folder.
 
 Use unquoted values. For example:
 
 ```text
-ATEM_ADDRESS=192.0.2.1
-IMAGE_FOLDER=C:\path\to\images
+ATEM_1_ADDRESS=192.0.2.1
+ATEM_1_IMAGE_FOLDER=C:\path\to\first-images
+ATEM_2_ADDRESS=192.0.2.2
+ATEM_2_IMAGE_FOLDER=C:\path\to\second-images
 ```
 
 Replace these example values with the studio's actual settings. The local
-settings file is ignored by Git.
+settings file is ignored by Git. Add a numbered address and folder pair for
+each switcher. Existing settings with `ATEM_ADDRESS` or `ATEM_ADDRESSES` and
+one shared `IMAGE_FOLDER` also continue to work, but cannot be mixed with
+numbered settings.
 
 ## Image names and slots
 
@@ -56,7 +59,8 @@ Open PowerShell in the folder containing the script. First run a check:
 ```
 
 This checks the connection, image dimensions, and current slot names without
-uploading. When it succeeds and it is safe to replace the stills, run:
+uploading on each configured switcher. When it succeeds and it is safe to
+replace the stills, run:
 
 ```powershell
 .\Upload-AtemStills.ps1
@@ -65,6 +69,20 @@ uploading. When it succeeds and it is safe to replace the stills, run:
 The script automatically starts 64-bit Windows PowerShell in MTA mode when
 needed. Your execution policy must allow the script to run; contact your
 administrator if an enforced policy blocks it.
+
+Switchers are processed one at a time using their configured folders. If one
+fails, the script still tries the others and reports an error at the end.
+Without `-Switcher`, all configured switchers are processed. To select one:
+
+```powershell
+.\Upload-AtemStills.ps1 -Switcher 1
+.\Upload-AtemStills.ps1 -Switcher 2 -CheckOnly
+```
+
+The number matches the numbered settings, such as `ATEM_2_ADDRESS`. For a
+shared `ATEM_ADDRESSES` list, it is the position in that list. Use
+`-Switcher all` to explicitly select every switcher. The scheduled task
+processes all switchers unless its arguments are changed.
 
 ## Optional: run after sign-in
 
@@ -93,6 +111,6 @@ precedence.
 ## Troubleshooting
 
 Progress, skipped images, and errors are recorded in
-`%LOCALAPPDATA%\AtemAutomation\upload.log`. The script retries the switcher
+`%LOCALAPPDATA%\AtemAutomation\upload.log`. The script retries each switcher
 connection for approximately two minutes. If a run fails partway through,
 earlier slots may already have been updated; check the log before retrying.
