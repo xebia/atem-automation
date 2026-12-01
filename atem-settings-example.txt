@@ -1,0 +1,2 @@
+ATEM_ADDRESS=192.0.2.1
+IMAGE_FOLDER=C:\path\to\images
